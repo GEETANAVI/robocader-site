@@ -1272,7 +1272,7 @@ async function enterFormMode() {
   $("profileForm").classList.remove("hidden");
 
   // Email sign-in carries no phone number — ask for it in the form instead.
-  $("whatsappWrap").classList.toggle("hidden", Boolean(state.phone));
+  paintPhoneField();
 
   restoreDraft();
   renderSkills();
@@ -1305,7 +1305,7 @@ async function enterFormMode() {
     if (!state.phone) state.phone = contact?.phone_number || null;
     if (contact?.emergency_contact_name)  $("emgName").value = contact.emergency_contact_name;
     if (contact?.emergency_contact_phone) $("emgPhone").value = contact.emergency_contact_phone;
-    $("whatsappWrap").classList.toggle("hidden", Boolean(state.phone));
+    paintPhoneField();
     // The first render ran BEFORE these async loads (QA F2: star, years and
     // the work list showed stale/empty and a save from that state lost data).
     // Repaint from the hydrated state.
@@ -1333,7 +1333,7 @@ async function enterFormMode() {
       if (meta.city && CITIES.includes(meta.city) && !$("citySelect").value) $("citySelect").value = meta.city;
       if (meta.phone && !state.phone) {
         state.phone = meta.phone;
-        $("whatsappWrap").classList.toggle("hidden", Boolean(state.phone));
+        paintPhoneField();
       }
     }
 
@@ -1634,9 +1634,21 @@ $("certInput").addEventListener("change", async (event) => {
 
 /** Resolves the phone number from the session, or from the form when absent. */
 function resolvedPhone() {
-  if (state.phone) return state.phone;
+  // The visible field is the source of truth once shown, so a carried number can
+  // be reviewed and edited. Only fall back to the stored state.phone when the
+  // field is left empty.
   const digits = $("whatsappInput").value.replace(/\D/g, "");
-  return digits.length === 10 && /^[6-9]/.test(digits) ? `+91${digits}` : null;
+  if (digits.length > 0) return digits.length === 10 && /^[6-9]/.test(digits) ? `+91${digits}` : null;
+  return state.phone || null;
+}
+
+// Show the WhatsApp field (no longer hidden when a number is known) and pre-fill
+// it from a carried number, so a returning user can see and change it.
+function paintPhoneField() {
+  $("whatsappWrap").classList.remove("hidden");
+  if (state.phone && !$("whatsappInput").value) {
+    $("whatsappInput").value = String(state.phone).replace(/\D/g, "").slice(-10);
+  }
 }
 
 function validate() {
