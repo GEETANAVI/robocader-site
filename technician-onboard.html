@@ -1294,17 +1294,6 @@ async function enterFormMode() {
     }
 
     state.profileExists = Boolean(profile);
-
-    // A just-confirmed technician has no profile row yet — pre-fill the form from
-    // the name/mobile/city carried in signup metadata so they don't re-type it
-    // (QA note 1). Only fills empty fields; a saved draft still wins.
-    if (!profile) {
-      const meta = (await auth.currentUser())?.user_metadata ?? {};
-      if (meta.full_name && !$("nameInput").value) $("nameInput").value = meta.full_name;
-      if (meta.city && CITIES.includes(meta.city) && !$("citySelect").value) $("citySelect").value = meta.city;
-      if (meta.phone && !state.phone) state.phone = meta.phone;
-    }
-
     $("backToDash").classList.toggle("hidden", !profile);
     // An existing professional is updating, not onboarding - say so.
     if (profile) $("saveBtn").innerHTML = '<i class="fas fa-rotate"></i> Update my profile';
@@ -1331,6 +1320,21 @@ async function enterFormMode() {
       // and the admin owns profile.daily_rate. Onboarding neither shows nor
       // touches it (create_my_profile preserves it on a null; migration 050).
       $("availabilityToggle").checked = profile.availability_status !== false;
+    }
+
+    // Pre-fill from signup metadata whatever the profile left empty. Runs
+    // UNCONDITIONALLY (not inside `if (!profile)`) because a just-confirmed
+    // technician already has a BARE profile row — `profile` is truthy but its
+    // full_name/city are blank, so the old guard never fired (QA v35 note 1).
+    // The per-field `!value` checks keep it from ever overwriting saved data.
+    {
+      const meta = (await auth.currentUser())?.user_metadata ?? {};
+      if (meta.full_name && !$("nameInput").value) $("nameInput").value = meta.full_name;
+      if (meta.city && CITIES.includes(meta.city) && !$("citySelect").value) $("citySelect").value = meta.city;
+      if (meta.phone && !state.phone) {
+        state.phone = meta.phone;
+        $("whatsappWrap").classList.toggle("hidden", Boolean(state.phone));
+      }
     }
 
     if (passport) {
