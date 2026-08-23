@@ -557,7 +557,7 @@
 </div>
 
 <script type="module">
-import { supabase, terms, auth, profiles, passports, skills as skillsApi, workHistory, formatSpan, ApiError } from "/js/api.js?v=34";
+import { supabase, terms, auth, profiles, passports, skills as skillsApi, workHistory, formatSpan, ApiError } from "/js/api.js?v=35";
 
 const cfg = window.ROBOCADER_CONFIG ?? {};
 RoboMonitor.init({
@@ -1181,7 +1181,14 @@ $("submitAuthBtn").addEventListener("click", async () => {
         return;
       }
 
-      const { needsConfirmation, alreadyRegistered } = await auth.signUpWithPassword(email, password, window.location.href, "technician");
+      // Carry the name/mobile/city into metadata so the passport form pre-fills
+      // after email confirmation instead of making them re-type it (QA note 1).
+      const regDigits = $("regPhone").value.replace(/\D/g, "");
+      const prefill = {};
+      if ($("regName").value.trim()) prefill.full_name = $("regName").value.trim();
+      if (regDigits) prefill.phone = `+91${regDigits}`;
+      if ($("regCity").value) prefill.city = $("regCity").value;
+      const { needsConfirmation, alreadyRegistered } = await auth.signUpWithPassword(email, password, window.location.href, "technician", prefill);
       if (alreadyRegistered) {
         // No link is coming — the address already has an account. Point them at
         // sign-in / reset instead of an inbox that will stay empty.
@@ -1287,6 +1294,17 @@ async function enterFormMode() {
     }
 
     state.profileExists = Boolean(profile);
+
+    // A just-confirmed technician has no profile row yet — pre-fill the form from
+    // the name/mobile/city carried in signup metadata so they don't re-type it
+    // (QA note 1). Only fills empty fields; a saved draft still wins.
+    if (!profile) {
+      const meta = (await auth.currentUser())?.user_metadata ?? {};
+      if (meta.full_name && !$("nameInput").value) $("nameInput").value = meta.full_name;
+      if (meta.city && CITIES.includes(meta.city) && !$("citySelect").value) $("citySelect").value = meta.city;
+      if (meta.phone && !state.phone) state.phone = meta.phone;
+    }
+
     $("backToDash").classList.toggle("hidden", !profile);
     // An existing professional is updating, not onboarding - say so.
     if (profile) $("saveBtn").innerHTML = '<i class="fas fa-rotate"></i> Update my profile';
@@ -1473,7 +1491,8 @@ $("addWorkBtn").addEventListener("click", () => {
 function closeWorkForm() {
   $("workForm").classList.add("hidden");
   $("addWorkBtn").classList.remove("hidden");
-  ["workPlant", "workRole", "workCity", "workStart", "workEnd", "workSummary"]
+  ["workPlant", "workRole", "workCity", "workStart", "workEnd", "workSummary",
+   "workRefName", "workRefPhone"]   // reference fields were carrying over (QA note 3)
     .forEach((id) => { $(id).value = ""; });
   $("workCurrent").checked = false;
   $("workError").classList.add("hidden");
@@ -1756,10 +1775,10 @@ function showPassport() {
 
   $("ppName").textContent = $("nameInput").value.trim();
 
-  const rate = resolvedRate();
+  // No day rate on the passport: professionals do not set their rate (the rate
+  // card governs payout), so showing a default ₹/day was misleading (QA note 2).
   $("ppMeta").textContent = [
     $("citySelect").value || "—",
-    rate ? `₹${Number(rate).toLocaleString("en-IN")}/day` : null,
     $("experienceInput").value ? `${$("experienceInput").value} yrs` : null,
   ].filter(Boolean).join(" · ");
 

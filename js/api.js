@@ -155,19 +155,34 @@ export const auth = {
    * and the user must click the link before they are signed in. The caller
    * needs to distinguish those two cases, so both are returned.
    */
-  async signUpWithPassword(email, password, redirectTo, intendedRole = null) {
+  async signUpWithPassword(email, password, redirectTo, intendedRole = null, prefill = null) {
+    // intended_role routes a confirmed-but-profileless session to the RIGHT
+    // onboarding (QA F14). prefill (name/phone/city) is carried in metadata so
+    // the passport form can pre-fill after email confirmation instead of making
+    // the person re-type what they just entered.
+    const meta = { ...(intendedRole ? { intended_role: intendedRole } : {}), ...(prefill ?? {}) };
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         emailRedirectTo: redirectTo ?? window.location.href,
-        // Bound at signup so a confirmed-but-profileless session can be routed
-        // to the RIGHT onboarding instead of whichever dashboard it lands on
-        // (QA F14: a technician on the plant page would have become a plant).
-        data: intendedRole ? { intended_role: intendedRole } : undefined,
+        data: Object.keys(meta).length ? meta : undefined,
       },
     });
-    if (error) fail(error, "auth.signUpWithPassword");
+    if (error) {
+      // Re-registering an email that already exists (typically still
+      // UNCONFIRMED) makes Supabase try to RESEND the confirmation, which trips
+      // the email rate limit and returns a raw "you can only request this after
+      // N seconds". Surface the same already-registered guidance instead of the
+      // meaningless raw text (QA step 3).
+      if (error.code === "over_email_send_rate_limit" ||
+          /only request this after|email rate limit/i.test(error.message ?? "")) {
+        throw new ApiError(
+          "This email may already be registered. Switch to Sign in, or use “Forgot password”. If it is a new address, wait a minute and try again.",
+          { code: error.code, operation: "auth.signUpWithPassword" });
+      }
+      fail(error, "auth.signUpWithPassword");
+    }
     // Supabase does not error when the email already belongs to a confirmed
     // account — to avoid confirming to a stranger that the address exists it
     // returns a decoy user with an EMPTY identities array and sends no link.
