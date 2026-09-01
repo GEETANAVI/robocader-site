@@ -679,17 +679,19 @@ $("submitAuthBtn").addEventListener("click", async () => {
   try {
     if (authMode === "signup") {
       const { needsConfirmation, alreadyRegistered } = await auth.signUpWithPassword(email, password, window.location.href, "client");
+      // Switch to sign-in mode BEFORE showing the message: setAuthMode() hides
+      // #authMessage, so a banner shown first would be wiped instantly — which
+      // is exactly why "Account created, check your email" never appeared.
       if (alreadyRegistered) {
-        // No link will arrive — the address already has an account.
+        setAuthMode("signin");
         banner($("authMessage"),
           `${email} is already registered. Switch to Sign in, or use “Forgot password” if you don’t remember it.`, "error");
-        setAuthMode("signin");
         return;
       }
       if (needsConfirmation) {
-        banner($("authMessage"),
-          `Account created. Check ${email} for a confirmation link, then sign in.`, "success");
         setAuthMode("signin");
+        banner($("authMessage"),
+          `We’ve emailed a confirmation link to ${email}. Open it to finish creating your plant account, then sign in.`, "success");
         return;
       }
     } else {
