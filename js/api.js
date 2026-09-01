@@ -1529,7 +1529,16 @@ export const billing = {
       department: department?.trim() || null,
       contact_phone: phone,
     }, { onConflict: "client_id" });
-    if (error) fail(error, "billing.save");
+    if (error) {
+      // client_billing.client_id has a FK to profiles(id). If the plant profile
+      // was never created (e.g. account setup not completed), the raw error is
+      // "violates foreign key constraint client_billing_client_id_fkey" — turn
+      // it into guidance.
+      if (error.code === "23503" || /client_billing_client_id_fkey|foreign key/i.test(error.message ?? "")) {
+        throw new ApiError("Finish your account setup — your name and contact — before saving billing details.", { code: error.code, operation: "billing.save" });
+      }
+      fail(error, "billing.save");
+    }
     return this.mine();
   },
 };

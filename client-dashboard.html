@@ -485,7 +485,7 @@
 <script type="module">
 // A scroll over a focused number field must not change its value (6000 → 5999).
 document.addEventListener("wheel", () => { if (document.activeElement?.type === "number") document.activeElement.blur(); }, { passive: true });
-import { terms, documents, viewAs, auth, profiles, projects, requirements, assignments, ratings, matches, milestones, passports, workHistory, billing, GST_STATES, formatSpan, clientReliabilityIndex, ApiError } from "/js/api.js?v=35";
+import { terms, documents, viewAs, auth, profiles, projects, requirements, assignments, ratings, matches, milestones, passports, workHistory, billing, GST_STATES, formatSpan, clientReliabilityIndex, ApiError } from "/js/api.js?v=36";
 import { createFilterBar } from "/js/filterbar.js?v=1";
 
 const cfg = window.ROBOCADER_CONFIG ?? {};
@@ -1550,12 +1550,17 @@ $("setupSaveBtn").addEventListener("click", async () => {
       button.innerHTML = '<i class="fas fa-check-circle"></i> Continue to dashboard';
       return;
     }
-    await profiles.createOrUpdate({
+    const created = await profiles.createOrUpdate({
       fullName: name,
       phone: `+91${digits}`,
       role: "client",
       city: $("setupCity").value || null
     });
+    // Do not advance to the dashboard (where billing would fail its FK to
+    // profiles) unless the profile actually exists now.
+    if (!created) {
+      throw new ApiError("We couldn't set up your account. Please check your details and try again.");
+    }
     await terms.accept().catch(() => {});
     $("setupPanel").classList.add("hidden");
     await showDashboard();
