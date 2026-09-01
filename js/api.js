@@ -254,7 +254,15 @@ export const profiles = {
     // creates my_profile) is not yet applied, so this frontend is safe to ship
     // BEFORE the migration.
     const rpc = await supabase.rpc("my_profile");
-    if (!rpc.error) return rpc.data ?? null;
+    if (!rpc.error) {
+      // my_profile() returns NULL when the caller has no profile row, but
+      // PostgREST serialises a NULL composite as an EMPTY OBJECT {} — a truthy
+      // value that made callers think a profile exists (a new plant skipped the
+      // setup step and hit a client_billing FK error). Treat an id-less result
+      // as "no profile". (QA: plant onboarding blocked.)
+      const p = rpc.data;
+      return (p && p.id) ? p : null;
+    }
     const notDeployed = rpc.error.code === "PGRST202"
       || /my_profile.*does not exist/i.test(rpc.error.message ?? "");
     if (!notDeployed) fail(rpc.error, "profiles.me");
@@ -1513,6 +1521,21 @@ export const billing = {
     const cleanCin = cin ? cin.trim().toUpperCase() : null;
     if (cleanCin && (cleanCin.length < 5 || cleanCin.length > 25)) {
       throw new ApiError("That CIN does not look right (a company CIN is 21 characters).", { operation: "billing.save" });
+    }
+
+    // client_billing.client_id is a FK to profiles(id). A plant that reached
+    // this card without a profile row (should not happen now that me() returns
+    // null correctly, but be safe) is self-healed here: create the plant profile
+    // from the contact details on this same card. Only when missing — never
+    // overwrite an existing profile.
+    const existingProfile = await profiles.me();
+    if (!existingProfile) {
+      const pdigits = phone.replace(/\D/g, "");
+      const e164 = pdigits.length === 10 ? `+91${pdigits}`
+        : (pdigits.length === 12 && pdigits.startsWith("91")) ? `+${pdigits}`
+        : (pdigits.length >= 8 && pdigits.length <= 15) ? `+${pdigits}` : null;
+      if (!e164) throw new ApiError("Enter a valid contact phone number before saving billing.", { operation: "billing.save" });
+      await profiles.createOrUpdate({ fullName: person, phone: e164, role: "client", city: null });
     }
 
     const { error } = await supabase.from("client_billing").upsert({
