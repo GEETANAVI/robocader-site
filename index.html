@@ -54,27 +54,51 @@
 <script src="/js/skill-tags.js?v=4"></script>
 <!-- The landing page is where Supabase email links land (Site URL). Without
      the client loaded here, a magic link's tokens arrive in the URL hash and
-     evaporate on the first navigation — signing the person in to nothing. -->
+     evaporate on the first navigation — signing the person in to nothing.
+     config.js MUST load before api.js: api.js reads window.ROBOCADER_CONFIG
+     when it is imported, and without it createClient throws
+     "supabaseUrl is required" and the whole confirmation flow dies here. -->
+<script src="/js/config.js"></script>
+<script>
+  // Read the hash BEFORE the Supabase client starts: it strips the tokens from
+  // the URL as soon as it has stored the session.
+  window.__RC_ARRIVAL_HASH = location.hash;
+</script>
 <script type="module">
 import { supabase, profiles } from "/js/api.js?v=37";
 // Email links (confirmation, magic link, recovery) land HERE — the Site URL —
 // with tokens in the hash. This page's only job for such an arrival is to
 // hand the person to the page that can actually finish what they started:
+//   expired / used link → /confirm.html (offers a fresh confirmation email)
 //   recovery            → /reset.html
-//   no profile yet      → /technician-onboard.html (registration continues)
+//   no profile yet      → the onboarding for the role chosen at sign-up
 //   technician / client → their dashboard
 //   admin               → the console
-const arrivedWithTokens = /access_token=|type=(signup|magiclink|recovery|invite)/.test(location.hash);
-supabase.auth.onAuthStateChange(async (event, session) => {
-  if (event === "PASSWORD_RECOVERY") { location.replace("/reset.html"); return; }
-  if (event !== "SIGNED_IN" || !session?.user || !arrivedWithTokens) return;
+const hash = window.__RC_ARRIVAL_HASH || "";
+if (/error_code=|error=/.test(hash)) {
+  location.replace("/confirm.html?expired=1");
+}
+const arrivedWithTokens = /access_token=|type=(signup|magiclink|recovery|invite)/.test(hash);
+let routed = false;
+async function route(session) {
+  if (routed) return;
+  routed = true;
   let role = null;
   try { role = (await profiles.me())?.role_type ?? null; } catch (_) { /* no profile yet */ }
+  const intended = session.user?.user_metadata?.intended_role;
   const next = role === "admin"      ? "/admin.html"
              : role === "client"     ? "/client-dashboard.html"
              : role === "technician" ? "/technician-dashboard.html"
+             : intended === "client" ? "/client-dashboard.html"
              :                         "/technician-onboard.html";
   location.replace(next);
+}
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === "PASSWORD_RECOVERY" || /type=recovery/.test(hash)) { location.replace("/reset.html"); return; }
+  if (!arrivedWithTokens || !session?.user) return;
+  // The client may finish reading the URL before or after this listener is
+  // attached, so the session can arrive as SIGNED_IN or as INITIAL_SESSION.
+  if (event === "SIGNED_IN" || event === "INITIAL_SESSION") setTimeout(() => route(session), 0);
 });
 </script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha384-t1nt8BQoYMLFN5p42tRAtuAAFQaCQODekUVeKKZrEnEyp4H2R0RHFz0KWpmj7i8g" crossorigin="anonymous" referrerpolicy="no-referrer">
