@@ -28,7 +28,8 @@
   PHOTOGRAPHY SELLS, ICONS LABEL. The image grid is asymmetric on purpose —
   equal tiles read as a catalogue, varied ones read as a composition.
 
-  STOCK IS A PLACEHOLDER. These are Unsplash images. Photographs of real InChi
+  STOCK IS A PLACEHOLDER. These are Unsplash images, saved in /img because
+  this page's CSP (img-src 'self') blocks any image hotlinked from elsewhere. Photographs of real InChi
   deployments on Indian plant floors will outperform them substantially.
 
   NO INVENTED PROOF. No rating, no customer count, no testimonials — there are
@@ -184,16 +185,16 @@ supabase.auth.onAuthStateChange((event, session) => {
     <!-- asymmetric grid: varied sizes read as a composition, not a catalogue -->
     <div class="grid grid-cols-5 grid-rows-5 gap-2.5 h-[380px] sm:h-[460px]">
       <img class="shot col-span-3 row-span-3 w-full h-full object-cover rounded-2xl" loading="lazy"
-           src="https://images.unsplash.com/photo-1565954786194-d22abeaac3ae?w=800&q=75&auto=format&fit=crop"
+           src="/img/hero-technician.webp"
            alt="Technician working on industrial equipment">
       <img class="shot col-span-2 row-span-2 w-full h-full object-cover rounded-2xl" loading="lazy"
-           src="https://images.unsplash.com/photo-1646082276009-bb35409086ed?w=600&q=75&auto=format&fit=crop"
+           src="/img/hero-robot-arm.webp"
            alt="Robotic arm on a production line">
       <img class="shot col-span-2 row-span-3 w-full h-full object-cover rounded-2xl" loading="lazy"
-           src="https://images.unsplash.com/photo-1576666735179-f3ad352212c2?w=600&q=75&auto=format&fit=crop"
+           src="/img/hero-control-panel.webp"
            alt="Electrical control panel">
       <img class="shot col-span-3 row-span-2 w-full h-full object-cover rounded-2xl" loading="lazy"
-           src="https://images.unsplash.com/photo-1613620855495-129bee8746b7?w=700&q=75&auto=format&fit=crop"
+           src="/img/hero-inspection.webp"
            alt="Engineer inspecting machinery">
     </div>
   </div>
@@ -260,10 +261,10 @@ supabase.auth.onAuthStateChange((event, session) => {
   <div class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
     <div class="order-2 lg:order-1 grid grid-cols-2 gap-2.5">
       <img class="shot w-full h-56 sm:h-64 object-cover rounded-2xl" loading="lazy"
-           src="https://images.unsplash.com/photo-1598299803204-b73796f43289?w=600&q=75&auto=format&fit=crop"
+           src="/img/record-professional.webp"
            alt="Industrial professional at work">
       <img class="shot w-full h-56 sm:h-64 object-cover rounded-2xl mt-8" loading="lazy"
-           src="https://images.unsplash.com/photo-1532634766-c2761df5daba?w=600&q=75&auto=format&fit=crop"
+           src="/img/record-factory-floor.webp"
            alt="Engineer on a factory floor">
     </div>
 
