@@ -3,7 +3,7 @@
 | | Project | Used by |
 |---|---|---|
 | Live | `aaowenloqayhpxontkna` | robocader.com |
-| Test | `robocader-test` | testing only, fake data |
+| Test | `robocader-test` (`yuhxjpcqzbltivkuwoap`) | testing only, fake data |
 
 ## Migrations
 
