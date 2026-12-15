@@ -20,6 +20,19 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const config = window.ROBOCADER_CONFIG ?? {};
 
+// SAFETY CHECK: a test copy must never reach the live database. Only
+// robocader.com may use the live project; anywhere else, refuse to start.
+const LIVE_PROJECT_REF = "aaowenloqayhpxontkna";
+const onLiveSite = /^(www\.)?robocader\.com$/.test(location.hostname);
+if (!onLiveSite && String(config.SUPABASE_URL ?? "").includes(LIVE_PROJECT_REF)) {
+  document.addEventListener("DOMContentLoaded", () => {
+    document.body.innerHTML = '<p style="font:600 16px system-ui;padding:40px;color:#b91c1c">' +
+      "Stopped: this test copy is set to use the LIVE database. Nothing was sent. " +
+      "Check js/config.js.</p>";
+  });
+  throw new Error("Refusing to connect a test copy to the live database");
+}
+
 export const supabase = createClient(config.SUPABASE_URL, config.SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });

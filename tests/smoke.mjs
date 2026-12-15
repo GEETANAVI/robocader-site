@@ -77,6 +77,24 @@ for (const [label, opts, want] of [
   await page.close();
 }
 
+{
+  // Safety check: a test copy pointed at the LIVE database must refuse to start.
+  const page = await browser.newPage();
+  let reachedSupabase = false;
+  await page.route(/supabase\.co/, (route) => { reachedSupabase = true; return route.abort(); });
+  await page.route(/\/js\/config\.js$/, async (route) => {
+    const body = fs.readFileSync(path.join(ROOT, "js/config.js"), "utf8")
+      .replace("ROBOCADER_IS_LIVE ? ROBOCADER_DATABASES.live : ROBOCADER_DATABASES.test", "ROBOCADER_DATABASES.live");
+    return route.fulfill({ contentType: "text/javascript", body });
+  });
+  await page.goto(BASE + "/technician-onboard.html");
+  await page.waitForTimeout(2500);
+  const text = await page.textContent("body");
+  check(/Stopped: this test copy is set to use the LIVE database/.test(text) && !reachedSupabase,
+        "test copy refuses to connect to the live database");
+  await page.close();
+}
+
 await browser.close();
 server.close();
 process.exit(failures ? 1 : 0);
