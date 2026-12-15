@@ -126,7 +126,7 @@ parts as (
   select 18, 0, pt.tablename, format('alter publication supabase_realtime add table %I.%I;', pt.schemaname, pt.tablename)
   from pg_publication_tables pt where pt.pubname = 'supabase_realtime'
   union all  -- comments on user tables/columns
-  select 19, 0, r.q, format('comment on table %s is %L;', r.q, d.description)
+  select 19, 0, r.q, format('comment on %s %s is %L;', case r.relkind when 'v' then 'view' when 'm' then 'materialized view' else 'table' end, r.q, d.description)
   from rels r join pg_description d on d.objoid = r.oid and d.objsubid = 0 and d.classoid = 'pg_class'::regclass
 )
 select string_agg(txt, E'\n\n' order by sec, ord, k) as ddl from parts;
