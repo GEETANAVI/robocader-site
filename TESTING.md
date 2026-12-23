@@ -2,17 +2,21 @@
 
 | | Live | Test |
 |---|---|---|
-| Address | robocader.com | http://localhost:3000 on Geeta's Mac |
+| Address | robocader.com | https://robocader-test.pages.dev (any laptop or phone) |
 | Database | `aaowenloqayhpxontkna` | `robocader-test` (`yuhxjpcqzbltivkuwoap`), fake data only |
 | Code | `main` branch | `test` branch (same codebase) |
 | Looks | normal | identical, plus a yellow TEST SITE bar |
 
-## Start the test site
+## The test site
 
-Double-click `start-test-site.command` in the local copy of this repo. It
-fetches the latest `test` branch, starts the site at http://localhost:3000 and
-opens it. Close the Terminal window to stop it. (The first time, macOS may ask
-you to confirm opening a file downloaded from the internet: right-click → Open.)
+https://robocader-test.pages.dev is hosted free on Cloudflare Pages (Geeta's
+Cloudflare account). Every push to the `test` branch updates it within a
+minute or two. Other branches are not published there (preview deployments
+are turned off), so nothing but `test` ever appears on it. The Cloudflare
+GitHub app can see only this repository.
+
+The test database's sign-in settings point at this address (Site URL and
+redirect URL), so sign-up and password emails open the test site.
 
 ## Safety rules
 
@@ -31,7 +35,7 @@ you to confirm opening a file downloaded from the internet: right-click → Open
 ## From change to live
 
 1. New work goes to the `test` branch (via a pull request).
-2. Geeta tests it at http://localhost:3000.
+2. Geeta tests it at https://robocader-test.pages.dev.
 3. Geeta approves in writing.
 4. Only then is it merged into `main`, which updates robocader.com. Database
    migrations are run on live at the same time.
