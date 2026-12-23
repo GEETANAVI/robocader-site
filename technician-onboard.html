@@ -148,11 +148,17 @@
             </div>
 
             <div class="flex items-baseline justify-between">
-              <label for="passwordInput" class="text-sm font-medium text-slate-700">Password <span class="text-red-500">*</span></label>
+              <label for="passwordInput" class="text-sm font-medium text-slate-700"><span id="passwordLabelText">Create password</span> <span class="text-red-500">*</span></label>
               <button type="button" id="forgotBtn" class="text-xs text-blue-600 hover:text-blue-800">Forgot password?</button>
             </div>
-            <input id="passwordInput" type="password" autocomplete="current-password" placeholder="Minimum 8 characters"
-                   class="w-full mt-1.5 px-4 py-2.5 border-2 border-slate-200 rounded-xl focus:border-blue-500 focus:outline-none">
+            <div class="relative mt-1.5">
+            <input id="passwordInput" type="password" autocomplete="new-password" placeholder="Minimum 8 characters"
+                   class="w-full px-4 py-2.5 pr-11 border-2 border-slate-200 rounded-xl focus:border-blue-500 focus:outline-none">
+            <button type="button" id="showPasswordBtn" aria-label="Show password" aria-pressed="false"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 px-1 text-slate-400 hover:text-slate-700">
+              <i class="fas fa-eye" aria-hidden="true"></i>
+            </button>
+            </div>
             <p class="hidden mt-1 text-sm text-red-600" data-error-for="passwordInput"></p>
           </div>
 
@@ -309,9 +315,9 @@
         for the skill they wish they had.
       -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <input id="emgName" type="text" placeholder="Emergency contact name"
+        <input id="emgName" type="text" placeholder="Emergency contact" aria-label="Emergency contact name"
                class="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl focus:border-blue-500 focus:outline-none">
-        <input id="emgPhone" type="tel" inputmode="numeric" placeholder="Emergency contact number"
+        <input id="emgPhone" type="tel" inputmode="numeric" placeholder="Their phone" aria-label="Emergency contact phone number"
                class="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl num focus:border-blue-500 focus:outline-none">
       </div>
       <p class="text-[11px] text-slate-400 -mt-1">Who should a site call in an emergency? Required before your first assignment; never shown to plants.</p>
@@ -557,7 +563,7 @@
 </div>
 
 <script type="module">
-import { supabase, terms, auth, profiles, passports, skills as skillsApi, workHistory, formatSpan, ApiError } from "/js/api.js?v=37";
+import { supabase, terms, auth, profiles, passports, skills as skillsApi, workHistory, formatSpan, ApiError } from "/js/api.js?v=39";
 
 const cfg = window.ROBOCADER_CONFIG ?? {};
 RoboMonitor.init({
@@ -993,9 +999,21 @@ function setAuthMode(mode) {
   $("switchPrompt").textContent  = signup ? "Already registered?" : "New here?";
   $("switchModeBtn").textContent = signup ? "Login" : "Register";
   $("passwordInput").autocomplete = signup ? "new-password" : "current-password";
+  $("passwordLabelText").textContent = signup ? "Create password" : "Password";
   $("forgotBtn").classList.toggle("hidden", signup);
   $("authMessage").classList.add("hidden");
 }
+
+// Eye button: show or hide the password so a typing mistake is visible
+// before it locks the person out.
+$("showPasswordBtn").addEventListener("click", () => {
+  const input = $("passwordInput");
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  $("showPasswordBtn").setAttribute("aria-pressed", String(show));
+  $("showPasswordBtn").setAttribute("aria-label", show ? "Hide password" : "Show password");
+  $("showPasswordBtn").innerHTML = `<i class="fas ${show ? "fa-eye-slash" : "fa-eye"}" aria-hidden="true"></i>`;
+});
 
 $("switchModeBtn").addEventListener("click", () => setAuthMode(authMode === "signup" ? "signin" : "signup"));
 
