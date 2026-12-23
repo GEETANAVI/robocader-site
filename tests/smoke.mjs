@@ -7,7 +7,9 @@
  *   1. the homepage loads its Supabase config (no "supabaseUrl is required"),
  *   2. every homepage photo loads (none blocked by the page's CSP),
  *   3. an email confirmation link that lands on the homepage sends the person
- *      to the right page for their role, and an expired link to confirm.html.
+ *      to the right page for their role, and an expired link to confirm.html,
+ *   4. the visitor counter runs on robocader.com only, is allowed by each
+ *      page's CSP, and never loads while a sign-in code is in the address.
  */
 import { chromium } from "playwright";
 import http from "node:http";
@@ -93,6 +95,40 @@ for (const [label, opts, want] of [
   check(/Stopped: this test copy is set to use the LIVE database/.test(text) && !reachedSupabase,
         "test copy refuses to connect to the live database");
   await page.close();
+}
+
+{
+  // Visitor counter. "https://robocader.com" is answered from the local files
+  // here and Cloudflare is faked, so nothing reaches the real site or counter.
+  const LIVE = "https://robocader.com";
+  async function counted(url, referer) {
+    const page = await browser.newPage();
+    let loaded = 0, reported = 0;
+    const blocked = [];
+    page.on("console", (m) => /Content Security Policy/.test(m.text()) && /cloudflareinsights/.test(m.text()) && blocked.push(m.text()));
+    await page.route(/supabase\.co/, (route) => route.fulfill({ contentType: "application/json", headers: CORS, body: "{}" }));
+    await page.route(LIVE + "/**", (route) => {
+      const file = path.join(ROOT, new URL(route.request().url()).pathname);
+      return fs.existsSync(file) ? route.fulfill({ path: file, contentType: TYPES[path.extname(file)] }) : route.fulfill({ status: 404 });
+    });
+    await page.route("https://static.cloudflareinsights.com/**", (route) => { loaded++; return route.fulfill({
+      contentType: "text/javascript", headers: CORS,
+      body: 'if (JSON.parse(document.querySelector("script[data-cf-beacon]").dataset.cfBeacon).token) fetch("https://cloudflareinsights.com/cdn-cgi/rum", { method: "POST", body: "{}" });' }); });
+    await page.route("https://cloudflareinsights.com/**", (route) => { reported++; return route.fulfill({ status: 204, headers: CORS }); });
+    await page.goto(url, { referer });
+    await page.waitForTimeout(1500);
+    await page.close();
+    return { loaded, reported, blocked: blocked.length };
+  }
+  for (const p of ["index", "technician-onboard", "client-dashboard", "terms-client", "terms-technician", "quotation-terms"]) {
+    const r = await counted(`${LIVE}/${p}.html`);
+    check(r.loaded === 1 && r.reported === 1 && !r.blocked, `visitor counter works on live ${p}.html`);
+  }
+  check((await counted(BASE + "/index.html")).loaded === 0, "visitor counter is off on test copies");
+  check((await counted(LIVE + "/admin.html")).loaded === 0, "visitor counter is off on admin.html");
+  check((await counted(LIVE + "/terms-client.html" + LINK)).loaded === 0, "visitor counter is off while a sign-in code is in the address");
+  check((await counted(LIVE + "/terms-client.html", LIVE + "/confirm.html?token_hash=abc&type=email")).loaded === 0,
+        "visitor counter is off right after an email link");
 }
 
 await browser.close();
