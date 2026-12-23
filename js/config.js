@@ -68,3 +68,35 @@ if (!ROBOCADER_IS_LIVE) {
     document.body.appendChild(bar);
   });
 }
+
+// A used or expired email link comes back as "#error=...&error_code=otp_expired".
+// The homepage sends that to /confirm.html?expired=1 itself. Every other page
+// used to ignore it: the error stayed in the address bar and the person just
+// saw an empty form. Clear it and say plainly what happened.
+(function () {
+  var path = location.pathname.replace(/\.html$/, "");
+  if (path === "/" || path === "/index" || path === "/confirm") return;
+  var hash = new URLSearchParams(location.hash.slice(1));
+  if (!hash.get("error") && !hash.get("error_code")) return;
+  var expired = hash.get("error_code") === "otp_expired";
+  history.replaceState(null, "", location.pathname + location.search);
+  document.addEventListener("DOMContentLoaded", function () {
+    var box = document.createElement("div");
+    box.id = "linkErrorNotice";
+    box.setAttribute("role", "alert");
+    box.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:9999;max-width:92vw;width:440px;" +
+      "background:#fef2f2;border:1px solid #fecaca;color:#7f1d1d;border-radius:12px;padding:12px 40px 12px 14px;" +
+      "font:14px/1.45 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.08)";
+    box.innerHTML = "<strong>" + (expired ? "This email link was already used or has expired." : "That email link didn't work.") +
+      "</strong><br>If you're not signed in below, log in with your email and password, or " +
+      "<a href=\"/confirm.html?expired=1\" style=\"color:#1d4ed8;text-decoration:underline\">ask for a new link</a>.";
+    var close = document.createElement("button");
+    close.type = "button";
+    close.setAttribute("aria-label", "Close");
+    close.textContent = "\u00d7";
+    close.style.cssText = "position:absolute;right:10px;top:6px;background:none;border:0;font-size:20px;color:#7f1d1d;cursor:pointer";
+    close.onclick = function () { box.remove(); };
+    box.appendChild(close);
+    document.body.appendChild(box);
+  });
+})();
