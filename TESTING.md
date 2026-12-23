@@ -39,3 +39,9 @@ redirect URL), so sign-up and password emails open the test site.
 3. Geeta approves in writing.
 4. Only then is it merged into `main`, which updates robocader.com. Database
    migrations are run on live at the same time.
+
+## Visitor numbers
+
+`js/visitors.js` counts visits to robocader.com's public pages with Cloudflare
+Web Analytics (free, no cookies). The numbers are in Geeta's Cloudflare
+account under Web Analytics. The test site is not counted.
