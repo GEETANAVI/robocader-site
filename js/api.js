@@ -191,7 +191,7 @@ export const auth = {
       if (error.code === "over_email_send_rate_limit" ||
           /only request this after|email rate limit/i.test(error.message ?? "")) {
         throw new ApiError(
-          "This email may already be registered. Switch to Sign in, or use “Forgot password”. If it is a new address, wait a minute and try again.",
+          "We couldn't send the confirmation email just now, because too many were sent recently. If you already signed up with this address, use the link in that earlier email or Sign in. Otherwise please try again in about an hour.",
           { code: error.code, operation: "auth.signUpWithPassword" });
       }
       fail(error, "auth.signUpWithPassword");
