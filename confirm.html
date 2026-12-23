@@ -36,7 +36,7 @@
 </div>
 
 <script type="module">
-import { auth, supabase, ApiError } from "/js/api.js?v=37";
+import { auth, supabase, ApiError } from "/js/api.js?v=39";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -60,6 +60,8 @@ async function routeSignedIn() {
 (async () => {
   const tokenHash = params.get("token_hash");
   const type = params.get("type") ?? "email";
+  // index.html sends expired / already-used links here with ?expired=1.
+  if (!tokenHash && params.get("expired")) { $("state").textContent = ""; $("failed").classList.remove("hidden"); return; }
   if (!tokenHash) { $("state").textContent = "This page works only from a confirmation email."; $("failed").classList.remove("hidden"); return; }
   const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
   if (error) {
